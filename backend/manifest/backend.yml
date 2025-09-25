@@ -1,0 +1,78 @@
+name: FlavorFind
+description: A food discovery and ordering application.
+
+entities:
+  User:
+    authenticable: true
+    properties:
+      - name
+      - { name: email, type: email }
+      - { name: role, type: choice, options: { values: [diner, owner, admin], default: diner } }
+    policies:
+      create:
+        - access: admin
+      read:
+        - { access: restricted, allow: User, condition: self }
+        - access: admin
+      update:
+        - { access: restricted, allow: User, condition: self }
+      delete:
+        - access: admin
+      signup:
+        - access: public
+
+  Restaurant:
+    properties:
+      - { name: title, type: string, options: { required: true } }
+      - { name: description, type: text }
+      - { name: address, type: string }
+      - { name: image, type: image, options: { sizes: { thumbnail: { width: 400, height: 300 }, large: { width: 1024, height: 768 } } } }
+    belongsTo:
+      - { name: owner, entity: User }
+    policies:
+      create:
+        - { access: restricted, allow: User, condition: "user.role == 'owner'" }
+      read:
+        - access: public
+      update:
+        - { access: restricted, allow: User, condition: self }
+      delete:
+        - { access: restricted, allow: User, condition: self }
+
+  MenuItem:
+    properties:
+      - { name: title, type: string, options: { required: true } }
+      - { name: description, type: text }
+      - { name: price, type: money, options: { currency: 'USD', required: true } }
+      - { name: image, type: image, options: { sizes: { thumbnail: { width: 200, height: 200 } } } }
+    belongsTo:
+      - { name: restaurant, entity: Restaurant }
+    policies:
+      create:
+        - { access: restricted, allow: User, condition: "user.role == 'owner' and user.id == restaurant.owner.id" }
+      read:
+        - access: public
+      update:
+        - { access: restricted, allow: User, condition: "user.role == 'owner' and user.id == restaurant.owner.id" }
+      delete:
+        - { access: restricted, allow: User, condition: "user.role == 'owner' and user.id == restaurant.owner.id" }
+
+  Order:
+    properties:
+      - { name: totalPrice, type: money, options: { currency: 'USD' } }
+      - { name: status, type: choice, options: { values: [pending, confirmed, delivered, cancelled], default: pending } }
+    belongsTo:
+      - { name: customer, entity: User }
+    belongsToMany:
+      - { name: items, entity: MenuItem }
+    policies:
+      create:
+        - { access: restricted, allow: User, condition: "user.role == 'diner'" }
+      read:
+        - { access: restricted, allow: User, condition: self }
+        - access: admin
+      update:
+        - { access: restricted, allow: User, condition: self }
+        - access: admin
+      delete:
+        - access: admin
